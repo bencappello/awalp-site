@@ -5,86 +5,141 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AWALP — Well Map</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', system-ui, sans-serif; color: #1e293b; background: #fff; }
+        body { font-family: 'Roboto', system-ui, sans-serif; color: #32373c; background: #fff; line-height: 1.7; }
 
-        /* Nav */
-        .nav { background: #0F4C75; color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-        .nav-brand { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.5px; }
-        .nav-tagline { font-size: 0.85rem; opacity: 0.85; }
-
-        /* Hero */
-        .hero { background: #E8F4FD; padding: 40px 24px 32px; text-align: center; }
-        .hero h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 700; color: #0F4C75; margin-bottom: 10px; }
-        .hero p { max-width: 640px; margin: 0 auto 28px; color: #475569; line-height: 1.6; font-size: 1.05rem; }
+        /* Stats section */
+        .stats-section { background: #fff; padding: 40px calc(100vw * 0.05) 24px; text-align: center; }
 
         /* Stats */
         .stats { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
-        .stat { background: #fff; border-radius: 10px; padding: 18px 28px; min-width: 160px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-        .stat-num { font-size: 1.75rem; font-weight: 700; }
-        .stat-num.blue { color: #2563EB; }
-        .stat-num.green { color: #16A34A; }
-        .stat-num.teal { color: #0F4C75; }
+        .stat { background: #fff; padding: 18px 28px; min-width: 160px; text-align: center; border-bottom: 1px solid #2ac4ea; }
+        .stat-num { font-family: 'objektiv-mk1', 'Roboto', system-ui, sans-serif; font-size: 1.75rem; font-weight: 700; color: #2556a7; }
         .stat-label { font-size: 0.82rem; color: #64748b; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
 
         /* Map section */
         .map-section { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
         .map-controls { display: flex; align-items: center; gap: 24px; margin-bottom: 12px; flex-wrap: wrap; }
         .map-controls label { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 500; cursor: pointer; user-select: none; }
-        .map-controls input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0F4C75; cursor: pointer; }
+        .map-controls input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2556a7; cursor: pointer; }
+        .map-wrapper { position: relative; }
         #map { width: 100%; height: 550px; border-radius: 10px; border: 1px solid #e2e8f0; z-index: 0; }
+
+        /* Search overlay */
+        .search-control { position: absolute; top: 10px; left: 50px; z-index: 1000; width: 280px; max-width: calc(100% - 60px); }
+        .search-input-wrapper { position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.12); border-radius: 8px; background: #fff; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+        #well-search { width: 100%; padding: 10px 36px 10px 38px; font-size: 0.92rem; font-family: inherit; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #32373c; transition: border-color 0.15s, box-shadow 0.15s; }
+        #well-search:focus { outline: none; border-color: #2556a7; box-shadow: 0 0 0 3px rgba(37, 86, 167, 0.15); }
+        .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 1.5rem; line-height: 1; color: #94a3b8; cursor: pointer; padding: 2px 10px; border-radius: 4px; display: none; }
+        .search-clear:hover { background: #f1f5f9; color: #475569; }
+        .search-clear.visible { display: block; }
+
+        /* Search results popover (animated open/close) */
+        .search-results { margin-top: 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; box-shadow: 0 6px 16px rgba(0,0,0,0.10); max-height: 0; overflow: hidden; opacity: 0; transform: translateY(-4px); transition: max-height 180ms ease-out, opacity 180ms ease-out, transform 180ms ease-out; pointer-events: none; }
+        .search-results[data-open="true"] { max-height: 320px; overflow-y: auto; opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .search-result { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9; transition: background 0.1s; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+        .search-result:last-child { border-bottom: none; }
+        .search-result:hover { background: #f8fafc; }
+        .search-result.selected { background: #f5f3ff; box-shadow: inset 3px 0 0 #7c3aed; }
+        .search-result-name { font-weight: 600; color: #2556a7; font-size: 0.95rem; }
+        .search-result-meta { font-size: 0.8rem; color: #64748b; margin-top: 2px; }
+        .search-result-badge { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #2556a7; background: #eff6ff; padding: 3px 9px; border-radius: 12px; white-space: nowrap; }
+        .search-result.no-location { cursor: default; opacity: 0.65; }
+        .search-result.no-location .search-result-badge { background: #f1f5f9; color: #64748b; }
+        .search-no-results { padding: 16px; text-align: center; color: #94a3b8; font-size: 0.88rem; }
 
         /* Legend */
         .legend { display: flex; gap: 20px; margin-top: 12px; font-size: 0.85rem; color: #64748b; flex-wrap: wrap; }
         .legend-item { display: flex; align-items: center; gap: 6px; }
-        .legend-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 2px solid; }
-        .legend-dot.new { background: rgba(37,99,235,0.5); border-color: #2563EB; }
-        .legend-dot.repaired { background: rgba(22,163,74,0.5); border-color: #16A34A; }
-        .legend-dot.inactive { background: rgba(148,163,184,0.3); border-color: #94a3b8; }
+        .legend-item svg { display: block; }
 
-        /* Footer */
-        .footer { background: #0F4C75; color: rgba(255,255,255,0.8); text-align: center; padding: 20px 24px; font-size: 0.85rem; margin-top: 20px; }
-        .footer a { color: #93c5fd; }
+        /* Water-droplet markers */
+        .well-marker { transition: opacity 0.15s, filter 0.15s; }
+        .well-marker svg { display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }
+        .well-marker-inactive { opacity: 0.4; }
+        .well-marker-inactive svg { filter: grayscale(100%) drop-shadow(0 1px 2px rgba(0,0,0,0.15)); }
+        .well-marker-selected svg { filter: drop-shadow(0 0 6px rgba(124, 58, 237, 0.55)) drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .leaflet-div-icon { background: transparent; border: none; }
 
-        /* Popup styling */
-        .well-popup h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: #0F4C75; }
-        .well-popup .well-meta { font-size: 0.82rem; color: #64748b; margin-bottom: 8px; }
-        .well-popup table { font-size: 0.82rem; border-collapse: collapse; }
-        .well-popup td { padding: 2px 0; vertical-align: top; }
-        .well-popup td:first-child { font-weight: 500; color: #475569; padding-right: 10px; white-space: nowrap; }
-        .well-popup .dedication { margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 0.82rem; font-style: italic; color: #64748b; }
+        /* Drawer */
+        .well-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 360px; max-width: calc(100% - 20px); z-index: 1001; pointer-events: none; overflow: hidden; }
+        .well-drawer[data-state="hidden"] { display: none; }
+        .drawer-body { position: absolute; inset: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px 0 0 10px; box-shadow: -6px 0 20px rgba(15, 23, 42, 0.10); display: flex; flex-direction: column; transform: translateX(0); transition: transform 240ms ease-out; pointer-events: auto; overflow: hidden; }
+        .well-drawer[data-state="collapsed"] .drawer-body { transform: translateX(calc(100% + 8px)); pointer-events: none; }
+        .drawer-header { display: flex; align-items: flex-start; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid #f1f5f9; }
+        .drawer-title-block { flex: 1; min-width: 0; }
+        .drawer-title { font-family: 'objektiv-mk1', 'Roboto', system-ui, sans-serif; font-size: 1.1rem; font-weight: 700; color: #2556a7; line-height: 1.3; word-break: break-word; }
+        .drawer-subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.82rem; color: #64748b; }
+        .drawer-badge { display: inline-block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 9px; border-radius: 12px; white-space: nowrap; }
+        .drawer-badge-active { background: #dcfce7; color: #166534; }
+        .drawer-badge-inactive { background: #fee2e2; color: #991b1b; }
+        .drawer-close { flex-shrink: 0; background: none; border: none; font-size: 1.6rem; line-height: 1; color: #94a3b8; cursor: pointer; padding: 0 6px; border-radius: 4px; }
+        .drawer-close:hover { background: #f1f5f9; color: #475569; }
+        .drawer-content { flex: 1; overflow-y: auto; padding: 14px 16px 18px; }
+        .drawer-fields { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 8px; font-size: 0.88rem; }
+        .drawer-field { display: contents; }
+        .drawer-field dt { font-weight: 500; color: #475569; }
+        .drawer-field dd { color: #32373c; word-break: break-word; }
+        .drawer-dedication { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.85rem; font-style: italic; color: #64748b; }
 
-        @media (max-width: 600px) {
+        /* Drawer peek (collapsed handle) */
+        .drawer-peek { position: absolute; top: 50%; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; background: #fff; border: 1px solid #e2e8f0; border-right: none; border-radius: 8px 0 0 8px; box-shadow: -3px 0 10px rgba(15, 23, 42, 0.08); opacity: 0; pointer-events: none; transition: opacity 180ms ease-out; overflow: hidden; }
+        .well-drawer[data-state="collapsed"] .drawer-peek { opacity: 1; pointer-events: auto; }
+        .drawer-peek-expand, .drawer-peek-deselect { background: none; border: none; cursor: pointer; padding: 10px 12px; color: #475569; font-size: 1rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .drawer-peek-expand { color: #7c3aed; font-weight: 700; border-bottom: 1px solid #f1f5f9; }
+        .drawer-peek-expand:hover, .drawer-peek-deselect:hover { background: #f8fafc; }
+        .drawer-peek-name { display: none; }
+
+        /* Popup styling (kept in case Leaflet uses it elsewhere — unused now) */
+        .well-popup { display: none; }
+
+        @media (max-width: 700px) {
+            .stats-section { padding: 28px 24px 16px; }
             .stat { min-width: 120px; padding: 14px 16px; }
             .stat-num { font-size: 1.4rem; }
-            #map { height: 400px; }
+            #map { height: 420px; }
             .map-controls { gap: 14px; }
+            .search-control { width: 240px; left: 50px; }
+
+            /* Mobile drawer: fixed to viewport bottom, content-sized */
+            .well-drawer { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100%; height: auto; max-height: 40vh; z-index: 1500; overflow: visible; pointer-events: none; }
+            /* Keep the drawer in the DOM when hidden so transform transitions can run */
+            .well-drawer[data-state="hidden"] { display: block; }
+            .drawer-body { position: relative; inset: auto; width: 100%; max-height: 40vh; border: 1px solid #e2e8f0; border-bottom: none; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.14); transform: translateY(0); opacity: 1; pointer-events: auto; transition: transform 260ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 200ms ease-out; }
+            .drawer-content { max-height: calc(40vh - 88px); }
+            .well-drawer[data-state="hidden"] .drawer-body,
+            .well-drawer[data-state="collapsed"] .drawer-body { transform: translateY(calc(100% + 12px)); opacity: 0; pointer-events: none; }
+            /* Peek anchored absolutely so it doesn't push the body up when expanded */
+            .drawer-peek { position: absolute; top: auto; bottom: 0; left: 0; right: 0; transform: none; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; border: 1px solid #e2e8f0; border-bottom: none; border-radius: 14px 14px 0 0; box-shadow: 0 -3px 10px rgba(15, 23, 42, 0.10); padding: 4px 8px; opacity: 0; pointer-events: none; transition: opacity 200ms ease-out; }
+            .well-drawer[data-state="collapsed"] .drawer-peek { opacity: 1; pointer-events: auto; }
+            .drawer-peek-expand { flex: 1; justify-content: flex-start; gap: 10px; padding: 12px 14px; border-bottom: none; border-right: 1px solid #f1f5f9; }
+            .drawer-peek-deselect { padding: 12px 18px; }
+            .drawer-peek-name { display: inline; font-weight: 600; color: #2556a7; font-size: 0.92rem; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .drawer-peek-chevron { color: #7c3aed; font-weight: 700; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .search-results, .drawer-body, .drawer-peek, .well-marker { transition: none !important; }
         }
     </style>
 </head>
 <body>
 
-<nav class="nav">
-    <div class="nav-brand">AWALP</div>
-    <div class="nav-tagline">Africa Water &amp; Life Project</div>
-</nav>
-
-<section class="hero">
-    <h1>Our Wells in East Africa</h1>
-    <p>Since 2015, AWALP has been drilling new wells and repairing broken ones across Tanzania and Uganda, bringing clean water to hundreds of thousands of people.</p>
+<section class="stats-section">
     <div class="stats">
         <div class="stat">
-            <div class="stat-num blue">84</div>
+            <div class="stat-num">90+</div>
             <div class="stat-label">New Wells</div>
         </div>
         <div class="stat">
-            <div class="stat-num green">83</div>
+            <div class="stat-num">105+</div>
             <div class="stat-label">Repaired Wells</div>
         </div>
         <div class="stat">
-            <div class="stat-num teal">415K+</div>
+            <div class="stat-num">340K+</div>
             <div class="stat-label">People Served</div>
         </div>
     </div>
@@ -92,91 +147,374 @@
 
 <section class="map-section">
     <div class="map-controls">
-        <label><input type="checkbox" id="toggle-new" checked> New Wells <span style="color:#2563EB;">&#9679;</span></label>
+        <label><input type="checkbox" id="toggle-new" checked> New Wells <span style="color:#2556a7;">&#9679;</span></label>
         <label><input type="checkbox" id="toggle-repaired" checked> Repaired Wells <span style="color:#16A34A;">&#9679;</span></label>
     </div>
-    <div id="map"></div>
+    <div class="map-wrapper">
+        <div id="map"></div>
+
+        <div class="search-control" id="search-control">
+            <div class="search-input-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <line x1="15" y1="15" x2="20" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <input type="text" id="well-search" placeholder="Search by donor, village, or well #..." autocomplete="off" aria-label="Search wells" aria-expanded="false" aria-controls="search-results">
+                <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">&times;</button>
+            </div>
+            <div id="search-results" class="search-results" role="listbox" aria-hidden="true" data-open="false"></div>
+        </div>
+
+        <aside class="well-drawer" id="well-drawer" role="dialog" aria-label="Well details" aria-hidden="true" data-state="hidden">
+            <div class="drawer-body">
+                <header class="drawer-header">
+                    <div class="drawer-title-block">
+                        <h3 class="drawer-title" id="drawer-title"></h3>
+                        <div class="drawer-subtitle" id="drawer-subtitle"></div>
+                    </div>
+                    <button type="button" class="drawer-close" id="drawer-close" aria-label="Close well details">&times;</button>
+                </header>
+                <div class="drawer-content" id="drawer-content"></div>
+            </div>
+            <div class="drawer-peek">
+                <button type="button" class="drawer-peek-expand" id="drawer-peek-expand" aria-label="Show well details" aria-expanded="false">
+                    <span class="drawer-peek-chevron" aria-hidden="true">&#x2039;</span>
+                    <span class="drawer-peek-name" id="drawer-peek-name"></span>
+                </button>
+                <button type="button" class="drawer-peek-deselect" id="drawer-peek-deselect" aria-label="Deselect well">&times;</button>
+            </div>
+        </aside>
+    </div>
     <div class="legend">
-        <div class="legend-item"><span class="legend-dot new"></span> New Well</div>
-        <div class="legend-item"><span class="legend-dot repaired"></span> Repaired Well</div>
-        <div class="legend-item"><span class="legend-dot inactive"></span> Inactive / Failed</div>
+        <div class="legend-item">
+            <svg viewBox="0 0 24 32" width="12" height="16" aria-hidden="true"><path d="M 12 2 C 6 10 3 15 3 20 C 3 25 7 30 12 30 C 17 30 21 25 21 20 C 21 15 18 10 12 2 Z" fill="#2556a7" stroke="#ffffff" stroke-width="1.2"/></svg>
+            New Well
+        </div>
+        <div class="legend-item">
+            <svg viewBox="0 0 24 32" width="12" height="16" aria-hidden="true"><path d="M 12 2 C 6 10 3 15 3 20 C 3 25 7 30 12 30 C 17 30 21 25 21 20 C 21 15 18 10 12 2 Z" fill="#16A34A" stroke="#ffffff" stroke-width="1.2"/></svg>
+            Repaired Well
+        </div>
+        <div class="legend-item">
+            <svg viewBox="0 0 24 32" width="12" height="16" aria-hidden="true"><path d="M 12 2 C 6 10 3 15 3 20 C 3 25 7 30 12 30 C 17 30 21 25 21 20 C 21 15 18 10 12 2 Z" fill="#94a3b8" stroke="#ffffff" stroke-width="1.2"/></svg>
+            Inactive / Failed
+        </div>
+        <div class="legend-item">
+            <svg viewBox="0 0 24 32" width="12" height="16" aria-hidden="true"><path d="M 12 2 C 6 10 3 15 3 20 C 3 25 7 30 12 30 C 17 30 21 25 21 20 C 21 15 18 10 12 2 Z" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/></svg>
+            Selected
+        </div>
     </div>
 </section>
-
-<footer class="footer">
-    &copy; 2025 Africa Water &amp; Life Project (AWALP) &mdash; Bringing clean water to East Africa.
-</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="wells-data.js"></script>
 <script>
 (function() {
-    // Initialize map centered on Kagera region
+    const COLORS = { new: '#2556a7', repaired: '#16A34A', selected: '#7c3aed' };
+
     const map = L.map('map', { scrollWheelZoom: true }).setView([-1.5, 31.5], 8);
+    map.attributionControl.setPrefix(false);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 18
     }).addTo(map);
 
-    function popupHTML(w, type) {
-        const label = type === 'new' ? 'New Well' : 'Repaired Well';
-        const status = w.a ? '<span style="color:#16A34A;">Active</span>' : '<span style="color:#dc2626;">Inactive</span>';
-        let rows = '';
-        const add = (label, val) => { if (val && val !== '0') rows += `<tr><td>${label}</td><td>${val}</td></tr>`; };
-        add('Status', status);
-        add('People Served', w.s ? w.s.toLocaleString() : '');
-        add('District', w.di);
-        add('Region', w.re);
-        add(type === 'new' ? 'Installed' : 'Repaired', w.dt);
-        add('Pump Type', w.pt);
-        add('Depth', w.dp);
-        if (w.rd) add('Repair', w.rd);
-        if (w.c) add('Notes', w.c);
+    const escapeHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        let html = `<div class="well-popup">
-            <h3>${w.v}</h3>
-            <div class="well-meta">${w.w ? w.w + ' · ' : ''}${label}</div>
-            <table>${rows}</table>`;
-        if (w.dTo || w.dBy) {
-            const parts = [];
-            if (w.dTo) parts.push('Dedicated to ' + w.dTo);
-            if (w.dBy) parts.push('by ' + w.dBy);
-            html += `<div class="dedication">${parts.join(' ')}</div>`;
-        }
-        return html + '</div>';
+    function makeDropletIcon(color, active, selected) {
+        const classes = ['well-marker'];
+        if (selected) classes.push('well-marker-selected');
+        else if (!active) classes.push('well-marker-inactive');
+        const html = `<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true">
+            <path d="M 12 2 C 6 10 3 15 3 20 C 3 25 7 30 12 30 C 17 30 21 25 21 20 C 21 15 18 10 12 2 Z"
+                  fill="${color}" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M 8 22 C 8 24 9 26 11 26" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+        </svg>`;
+        return L.divIcon({
+            html, className: classes.join(' '),
+            iconSize: [24, 32], iconAnchor: [12, 30], popupAnchor: [0, -28]
+        });
     }
 
-    function makeMarker(w, type) {
-        const isNew = type === 'new';
-        const color = isNew ? '#2563EB' : '#16A34A';
-        const active = w.a;
-        return L.circleMarker([w.lt, w.ln], {
-            radius: 7,
-            fillColor: active ? color : '#94a3b8',
-            fillOpacity: active ? 0.6 : 0.25,
-            color: active ? color : '#94a3b8',
-            weight: active ? 2 : 1.5,
-            opacity: active ? 0.9 : 0.4,
-            dashArray: active ? null : '4 3'
-        }).bindPopup(popupHTML(w, type), { maxWidth: 300 });
+    function defaultIconFor(reg) {
+        return makeDropletIcon(COLORS[reg.type], reg.well.a, false);
+    }
+    function selectedIconFor() {
+        return makeDropletIcon(COLORS.selected, true, true);
     }
 
-    // Build layer groups
+    // Build layer groups + marker registry
     const newLayer = L.layerGroup();
     const repairedLayer = L.layerGroup();
+    const markerRegistry = new Map();
 
-    NEW_WELLS.forEach(w => { if (w.lt != null && w.ln != null) newLayer.addLayer(makeMarker(w, 'new')); });
-    REPAIRED_WELLS.forEach(w => { if (w.lt != null && w.ln != null) repairedLayer.addLayer(makeMarker(w, 'repaired')); });
+    function makeMarker(w, type, key) {
+        const color = COLORS[type];
+        const m = L.marker([w.lt, w.ln], {
+            icon: makeDropletIcon(color, w.a, false),
+            riseOnHover: true,
+            title: w.v
+        });
+        m.on('click', () => selectWell(key, { recenter: false }));
+        return m;
+    }
+
+    NEW_WELLS.forEach((w, i) => {
+        if (w.lt != null && w.ln != null) {
+            const key = 'new:' + i;
+            const m = makeMarker(w, 'new', key);
+            newLayer.addLayer(m);
+            markerRegistry.set(key, { marker: m, layer: newLayer, well: w, type: 'new' });
+        }
+    });
+    REPAIRED_WELLS.forEach((w, i) => {
+        if (w.lt != null && w.ln != null) {
+            const key = 'repaired:' + i;
+            const m = makeMarker(w, 'repaired', key);
+            repairedLayer.addLayer(m);
+            markerRegistry.set(key, { marker: m, layer: repairedLayer, well: w, type: 'repaired' });
+        }
+    });
 
     newLayer.addTo(map);
     repairedLayer.addTo(map);
 
-    // Toggle controls
     document.getElementById('toggle-new').addEventListener('change', function() {
         this.checked ? map.addLayer(newLayer) : map.removeLayer(newLayer);
     });
     document.getElementById('toggle-repaired').addEventListener('change', function() {
         this.checked ? map.addLayer(repairedLayer) : map.removeLayer(repairedLayer);
+    });
+
+    // ---------- Search ----------
+    const searchIndex = [];
+    NEW_WELLS.forEach((w, i) => searchIndex.push({ key: 'new:' + i, well: w, type: 'new' }));
+    REPAIRED_WELLS.forEach((w, i) => searchIndex.push({ key: 'repaired:' + i, well: w, type: 'repaired' }));
+
+    const searchControl = document.getElementById('search-control');
+    const searchInput = document.getElementById('well-search');
+    const searchResults = document.getElementById('search-results');
+    const searchClear = document.getElementById('search-clear');
+    let selectedKey = null;
+
+    L.DomEvent.disableClickPropagation(searchControl);
+    L.DomEvent.disableScrollPropagation(searchControl);
+
+    function findMatches(query) {
+        const q = query.toLowerCase().trim();
+        if (!q) return [];
+        const out = [];
+        for (const entry of searchIndex) {
+            const w = entry.well;
+            const wNum = (w.w || '').toLowerCase();
+            const v = (w.v || '').toLowerCase();
+            const dBy = (w.dBy || '').toLowerCase();
+            const dTo = (w.dTo || '').toLowerCase();
+            let label = null, matchedValue = null;
+            if (wNum && wNum.includes(q))      { label = 'Well #';        matchedValue = w.w; }
+            else if (v && v.includes(q))       { label = 'Village';       matchedValue = w.v; }
+            else if (dBy && dBy.includes(q))   { label = 'Donor';         matchedValue = w.dBy; }
+            else if (dTo && dTo.includes(q))   { label = 'Dedicated to';  matchedValue = w.dTo; }
+            if (label) out.push({ ...entry, label, matchedValue });
+        }
+        return out;
+    }
+
+    function renderResults(matches, hasQuery) {
+        if (!hasQuery) { searchResults.innerHTML = ''; return; }
+        if (matches.length === 0) {
+            searchResults.innerHTML = '<div class="search-no-results">No wells match your search</div>';
+            return;
+        }
+        const html = matches.map(({ key, well: w, type, label, matchedValue }) => {
+            const hasLoc = w.lt != null && w.ln != null;
+            const cls = ['search-result'];
+            if (key === selectedKey) cls.push('selected');
+            if (!hasLoc) cls.push('no-location');
+
+            const titleParts = [w.v || '(unnamed)'];
+            if (w.w) titleParts.push(w.w);
+            const title = titleParts.join(' · ');
+
+            const metaBits = [];
+            if (label === 'Donor' || label === 'Dedicated to') metaBits.push(label + ': ' + matchedValue);
+            const region = [w.di, w.re].filter(Boolean).join(', ');
+            if (region) metaBits.push(region);
+            if (!hasLoc) metaBits.push('no map location');
+            metaBits.push(type === 'new' ? 'New well' : 'Repaired well');
+
+            return `<div class="${cls.join(' ')}" data-key="${escapeHtml(key)}" role="option">
+                <div>
+                    <div class="search-result-name">${escapeHtml(title)}</div>
+                    <div class="search-result-meta">${metaBits.map(escapeHtml).join(' · ')}</div>
+                </div>
+                <span class="search-result-badge">${escapeHtml(label)}</span>
+            </div>`;
+        }).join('');
+        searchResults.innerHTML = html;
+    }
+
+    function update() {
+        const v = searchInput.value;
+        searchClear.classList.toggle('visible', v.length > 0);
+        renderResults(findMatches(v), v.trim().length > 0);
+    }
+
+    function openSearchPopover() {
+        if (!searchInput.value.trim()) { closeSearchPopover(); return; }
+        searchResults.dataset.open = 'true';
+        searchResults.setAttribute('aria-hidden', 'false');
+        searchInput.setAttribute('aria-expanded', 'true');
+    }
+    function closeSearchPopover() {
+        searchResults.dataset.open = 'false';
+        searchResults.setAttribute('aria-hidden', 'true');
+        searchInput.setAttribute('aria-expanded', 'false');
+    }
+
+    searchInput.addEventListener('focus', openSearchPopover);
+    searchInput.addEventListener('input', () => { update(); openSearchPopover(); });
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeSearchPopover(); searchInput.blur(); }
+    });
+
+    searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        update();
+        closeSearchPopover();
+        searchInput.focus();
+    });
+
+    document.addEventListener('mousedown', (e) => {
+        if (!searchControl.contains(e.target)) closeSearchPopover();
+    });
+
+    searchResults.addEventListener('click', (e) => {
+        const item = e.target.closest('.search-result');
+        if (!item || item.classList.contains('no-location')) return;
+        const key = item.dataset.key;
+        selectWell(key, { recenter: true });
+    });
+
+    // ---------- Selection + Drawer ----------
+    const drawer = document.getElementById('well-drawer');
+    const drawerTitle = document.getElementById('drawer-title');
+    const drawerSubtitle = document.getElementById('drawer-subtitle');
+    const drawerContent = document.getElementById('drawer-content');
+    const drawerClose = document.getElementById('drawer-close');
+    const drawerPeekExpand = document.getElementById('drawer-peek-expand');
+    const drawerPeekDeselect = document.getElementById('drawer-peek-deselect');
+    const drawerPeekName = document.getElementById('drawer-peek-name');
+
+    L.DomEvent.disableClickPropagation(drawer);
+    L.DomEvent.disableScrollPropagation(drawer);
+
+    function setDrawerState(state) {
+        drawer.dataset.state = state;
+        drawer.setAttribute('aria-hidden', state !== 'expanded' ? 'true' : 'false');
+        drawerPeekExpand.setAttribute('aria-expanded', state === 'expanded' ? 'true' : 'false');
+    }
+
+    function renderDrawer(reg) {
+        const w = reg.well, type = reg.type;
+        const typeLabel = type === 'new' ? 'New Well' : 'Repaired Well';
+
+        drawerTitle.textContent = w.v || '(unnamed)';
+
+        const subBits = [];
+        if (w.w) subBits.push(escapeHtml(w.w));
+        subBits.push(escapeHtml(typeLabel));
+        const statusBadge = w.a
+            ? '<span class="drawer-badge drawer-badge-active">Active</span>'
+            : '<span class="drawer-badge drawer-badge-inactive">Inactive</span>';
+        drawerSubtitle.innerHTML = `<span>${subBits.join(' · ')}</span>${statusBadge}`;
+
+        const rows = [];
+        const add = (label, val) => { if (val != null && val !== '' && val !== '0') rows.push([label, val]); };
+        add('People served', w.s ? w.s.toLocaleString() : '');
+        add('District', w.di);
+        add('Region', w.re);
+        add(type === 'new' ? 'Installed' : 'Repaired', w.dt);
+        add('Pump type', w.pt);
+        add('Depth', w.dp);
+        if (w.rd) add('Repair', w.rd);
+        if (w.c) add('Notes', w.c);
+
+        let bodyHTML = '<dl class="drawer-fields">';
+        for (const [lbl, val] of rows) {
+            bodyHTML += `<div class="drawer-field"><dt>${escapeHtml(lbl)}</dt><dd>${escapeHtml(val)}</dd></div>`;
+        }
+        bodyHTML += '</dl>';
+
+        if (w.dTo || w.dBy) {
+            const parts = [];
+            if (w.dTo) parts.push('Dedicated to ' + w.dTo);
+            if (w.dBy) parts.push('by ' + w.dBy);
+            bodyHTML += `<div class="drawer-dedication">${escapeHtml(parts.join(' '))}</div>`;
+        }
+
+        drawerContent.innerHTML = bodyHTML;
+        drawerContent.scrollTop = 0;
+        drawerPeekName.textContent = w.v || '(unnamed)';
+        drawerPeekExpand.setAttribute('aria-label', 'Show details for ' + (w.v || 'selected well'));
+    }
+
+    function syncResultsSelection() {
+        searchResults.querySelectorAll('.search-result').forEach(el => {
+            el.classList.toggle('selected', el.dataset.key === selectedKey);
+        });
+    }
+
+    function selectWell(key, { recenter = false } = {}) {
+        const reg = markerRegistry.get(key);
+        if (!reg) return;
+
+        // Reset previously selected marker
+        if (selectedKey && selectedKey !== key) {
+            const prev = markerRegistry.get(selectedKey);
+            if (prev) prev.marker.setIcon(defaultIconFor(prev));
+        }
+
+        selectedKey = key;
+        reg.marker.setIcon(selectedIconFor());
+
+        // Ensure layer is visible (sync the toggle if needed)
+        if (!map.hasLayer(reg.layer)) {
+            map.addLayer(reg.layer);
+            const cb = document.getElementById(reg.type === 'new' ? 'toggle-new' : 'toggle-repaired');
+            if (cb) cb.checked = true;
+        }
+
+        const w = reg.well;
+        if (recenter && w.lt != null && w.ln != null) {
+            map.flyTo([w.lt, w.ln], 13, { duration: 0.8 });
+        }
+
+        renderDrawer(reg);
+        setDrawerState('expanded');
+
+        closeSearchPopover();
+        syncResultsSelection();
+    }
+
+    function deselectWell() {
+        if (selectedKey) {
+            const prev = markerRegistry.get(selectedKey);
+            if (prev) prev.marker.setIcon(defaultIconFor(prev));
+        }
+        selectedKey = null;
+        setDrawerState('hidden');
+        syncResultsSelection();
+    }
+
+    drawerClose.addEventListener('click', () => setDrawerState('collapsed'));
+    drawerPeekExpand.addEventListener('click', () => setDrawerState('expanded'));
+    drawerPeekDeselect.addEventListener('click', deselectWell);
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer.dataset.state === 'expanded' && document.activeElement !== searchInput) {
+            setDrawerState('collapsed');
+        }
     });
 })();
 </script>
