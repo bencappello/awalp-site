@@ -1,0 +1,16 @@
+# Claude Code session state
+.claude/
+
+# Playwright MCP snapshots
+.playwright-mcp/
+
+# Ad-hoc browser verification screenshots
+verify-*.png
+search-results.png
+
+# macOS noise
+.DS_Store
+
+# General hygiene
+*.log
+*.tmp
